@@ -3,21 +3,24 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/white">
 
     <!-- AppBar / Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:theme="@style/ThemeOverlay.MaterialComponents.ActionBar">
+        android:background="@color/theme1"
+        app:elevation="0dp">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/theme2"
-            android:titleTextColor="@color/theme1"
-            android:title="@string/gallery_title"
+            android:layout_height="48dp"
+            android:background="@color/theme1"
+            app:titleTextColor="@color/theme2"
+            app:title="@string/gallery_title"
+            app:navigationIconTint="@color/theme2"
             app:popupTheme="@style/ThemeOverlay.MaterialComponents.Light" />
 
     </com.google.android.material.appbar.AppBarLayout>
@@ -28,19 +31,15 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        android:layout_marginBottom="56dp"
-        android:padding="16dp" />
+        android:layout_marginBottom="64dp"
+        android:clipToPadding="false"
+        android:padding="12dp" />
 
     <!-- Нижняя навигация -->
-    <com.google.android.material.bottomnavigation.BottomNavigationView
+    <com.example.drawmap.ui.components.BottomNavBar
         android:id="@+id/bottomNavigationView"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_gravity="bottom"
-        android:background="@color/theme2"
-        app:itemIconTint="@color/theme1"
-        app:itemTextColor="@color/theme1"
-        app:labelVisibilityMode="labeled"
-        app:menu="@menu/bottom_nav_menu" />
+        android:layout_height="64dp"
+        android:layout_gravity="bottom" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

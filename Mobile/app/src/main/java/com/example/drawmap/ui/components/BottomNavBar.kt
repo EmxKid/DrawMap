@@ -2,7 +2,6 @@ package com.example.drawmap.ui.components
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.util.AttributeSet
 import android.widget.FrameLayout
 import androidx.annotation.IdRes
@@ -18,10 +17,13 @@ class BottomNavBar @JvmOverloads constructor(
     // Надуваем разметку (создаём BottomNavigationView программно)
     private val bottomNav: BottomNavigationView = BottomNavigationView(context).apply {
         inflateMenu(R.menu.bottom_nav_menu)
-        setBackgroundColor(context.getColor(R.color.white))
-        itemIconTintList = context.getColorStateList(R.color.theme2)
-        itemTextColor = context.getColorStateList(R.color.theme2)
-        itemActiveIndicatorColor = ColorStateList.valueOf(Color.TRANSPARENT)
+        setBackgroundColor(context.getColor(R.color.navigation_surface))
+        elevation = 0f
+        itemIconTintList = context.getColorStateList(R.color.navigation_item)
+        itemTextColor = context.getColorStateList(R.color.navigation_item)
+        itemActiveIndicatorColor = ColorStateList.valueOf(context.getColor(R.color.navigation_selected))
+        isItemActiveIndicatorEnabled = true
+        itemRippleColor = ColorStateList.valueOf(context.getColor(R.color.navigation_selected))
         labelVisibilityMode = BottomNavigationView.LABEL_VISIBILITY_LABELED
     }
 
@@ -29,7 +31,7 @@ class BottomNavBar @JvmOverloads constructor(
     private var onItemSelected: ((itemId: Int) -> Boolean)? = null
 
     init {
-        addView(bottomNav, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(bottomNav, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     fun setSelectedItem(@IdRes itemId: Int) {

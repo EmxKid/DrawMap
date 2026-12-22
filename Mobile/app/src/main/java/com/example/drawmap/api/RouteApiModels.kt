@@ -10,7 +10,8 @@ data class LocationDto(
     @SerializedName("latitude") val latitude: Double,
     @SerializedName("longitude") val longitude: Double,
     @SerializedName("timestamp") val timestamp: String?, // ISO 8601 формат
-    @SerializedName("photo") val photo: PhotoDto?
+    @SerializedName("photo") val photo: PhotoDto?,
+    @SerializedName("routeId") val routeId: String? = null
 )
 
 /**
@@ -38,6 +39,6 @@ data class RouteDto(
  * DTO для HeatMap согласно бэкенду
  */
 data class HeatMapDto(
-    @SerializedName("visitFrequency") val visitFrequency: Int,
+    @SerializedName("visitFrequency") val visitFrequency: Float,
     @SerializedName("location") val location: LocationDto
 )

@@ -37,7 +37,7 @@ class GalleryAdapter(
         holder.tvSubtitle.text = item.subtitle
         
         // Устанавливаем placeholder пока загружается изображение
-        holder.ivPreview.setImageResource(R.drawable.ic_launcher_background)
+        holder.ivPreview.setImageResource(R.drawable.gallery_preview_placeholder)
 
         holder.itemView.setOnClickListener {
             onItemClick(item)

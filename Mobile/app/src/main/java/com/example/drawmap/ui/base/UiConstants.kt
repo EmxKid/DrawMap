@@ -48,7 +48,7 @@ object UiConstants {
     object Colors {
         const val ROUTE_COLOR = 0x220000FF
         const val GHOST_ROUTE_COLOR = "#7C4DFF"
-        const val PATH_TO_START_COLOR = "#FFEB3B"
+        const val PATH_TO_START_COLOR = "#007D83"
         const val USER_MARKER_COLOR = 0xFF2196F3.toInt()
     }
     

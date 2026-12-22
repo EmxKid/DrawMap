@@ -15,7 +15,6 @@ import com.example.drawmap.ui.base.UiConstants
 import com.example.drawmap.ui.utils.MapFallbackRenderer
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
@@ -51,7 +50,6 @@ class RouteDetailActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         
         // Настройка osmdroid
-        Configuration.getInstance().userAgentValue = packageName
         
         setContentView(R.layout.activity_route_detail)
 
@@ -91,7 +89,7 @@ class RouteDetailActivity : BaseActivity() {
         mapView.apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
-            setBackgroundColor("#ECEFF1".toColorInt())
+            setBackgroundColor(getColor(R.color.map_placeholder))
             controller.setZoom(UiConstants.Map.DEFAULT_ZOOM)
         }
         
@@ -162,7 +160,7 @@ class RouteDetailActivity : BaseActivity() {
         // Добавляем маршрут на карту
         val polyline = Polyline(mapView).apply {
             setPoints(route.coordinates)
-            outlinePaint.color = 0xFF6200EE.toInt() // Фиолетовый цвет
+            outlinePaint.color = UiConstants.Colors.GHOST_ROUTE_COLOR.toColorInt()
             outlinePaint.strokeWidth = 6f
         }
         mapView.overlays.add(polyline)

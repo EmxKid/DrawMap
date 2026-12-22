@@ -1,22 +1,20 @@
 package com.example.drawmap.ui.HeatMap
 
 import android.os.Bundle
-import androidx.appcompat.widget.Toolbar
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.example.drawmap.R
 import com.example.drawmap.config.AppConfig
 import com.example.drawmap.ui.base.BaseActivity
 import com.example.drawmap.ui.components.BottomNavBar
-import com.example.drawmap.ui.heatmap.HeatmapOverlay
-import com.example.drawmap.ui.heatmap.HeatmapPoint
 import com.example.drawmap.ui.navigation.Navigator
 import com.example.drawmap.viewModel.HeatmapViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -39,11 +37,11 @@ class HeatmapActivity : BaseActivity() {
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private lateinit var myLocationOverlay: MyLocationNewOverlay
     private var locationCancellationToken = CancellationTokenSource()
+    private var hasCenteredOnData = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        Configuration.getInstance().userAgentValue = packageName
         setContentView(R.layout.activity_heatmap)
 
         viewModel = ViewModelProvider(this)[HeatmapViewModel::class.java]
@@ -65,7 +63,6 @@ class HeatmapActivity : BaseActivity() {
 
         observeUiState()
 
-        viewModel.loadHeatmapData()
     }
 
     private fun initViews() {
@@ -79,7 +76,7 @@ class HeatmapActivity : BaseActivity() {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
             controller.setZoom(13.0)
-            controller.setCenter(GeoPoint(56.4977, 84.9744)) // Томск
+            controller.setCenter(AppConfig.GeoPosition.DEFAULT_GEO_POSITION)
 
             // Добавляем оверлей с меткой пользователя
             myLocationOverlay = MyLocationNewOverlay(mapView)
@@ -192,12 +189,24 @@ class HeatmapActivity : BaseActivity() {
         }
     }
 
-    private fun loadHeatmapData(points: List<HeatmapPoint> ) {
-        lifecycleScope.launch {
-            heatmapOverlay.setPoints(points)
-            mapView.invalidate()
-            showMessage("🔥 Загружено ${points.size} точек посещений")
+    private fun loadHeatmapData(points: List<HeatmapPoint>) {
+        heatmapOverlay.setPoints(points)
+        mapView.invalidate()
+        if (!hasCenteredOnData && points.isNotEmpty()) {
+            hasCenteredOnData = true
+            mapView.doOnLayout {
+                val locations = points.map { it.location }.distinct()
+                if (locations.size == 1) {
+                    mapView.controller.setZoom(15.0)
+                    mapView.controller.setCenter(locations.first())
+                } else {
+                    val bounds = BoundingBox.fromGeoPoints(locations)
+                    val padding = (48 * resources.displayMetrics.density).toInt()
+                    mapView.zoomToBoundingBox(bounds, false, padding, 16.0, null)
+                }
+            }
         }
+        showMessage("🔥 Загружено ${points.size} точек посещений")
     }
 
     private fun observeUiState() {
@@ -208,6 +217,8 @@ class HeatmapActivity : BaseActivity() {
                         loadHeatmapData(state.points)
                     }
                     is HeatmapViewModel.UiState.Empty -> {
+                        heatmapOverlay.setPoints(emptyList())
+                        mapView.invalidate()
                         showMessage("Точек нет")
                     }
                     is HeatmapViewModel.UiState.Error -> {
@@ -226,6 +237,7 @@ class HeatmapActivity : BaseActivity() {
         super.onResume()
         mapView.onResume()
         myLocationOverlay.onResume()
+        viewModel.loadHeatmapData()
         
         // Включаем отслеживание локации если есть разрешения
         if (permissionHelper.hasPermissions(UiConstants.Permissions.LOCATION_PERMISSIONS)) {
@@ -240,8 +252,7 @@ class HeatmapActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        locationCancellationToken.cancel()
         super.onDestroy()
-        // Очищаем кэш тепловой карты
-        heatmapOverlay.clearCache()
     }
 }

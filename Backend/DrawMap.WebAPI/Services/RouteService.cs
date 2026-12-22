@@ -18,7 +18,10 @@ public class RouteService : IRouteService
         route.Id = Guid.NewGuid().ToString();
         route.Locations ??= [];
         foreach (var location in route.Locations)
+        {
             location.Id ??= Guid.NewGuid().ToString();
+            location.RouteId = route.Id;
+        }
         await _routeRepository.AddRoute(route, cancellationToken);
         return route;
     }

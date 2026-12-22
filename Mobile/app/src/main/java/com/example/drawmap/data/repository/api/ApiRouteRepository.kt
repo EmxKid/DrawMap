@@ -16,6 +16,11 @@ class ApiRouteRepository : RouteRepository {
     
     private val apiService = ApiClient.routeApiService
 
+    suspend fun uploadRecordedRoute(route: Route): String {
+        val created = apiService.addRoute(route.toDto())
+        return requireNotNull(created.id) { "Сервер не вернул ID маршрута" }
+    }
+
     override suspend fun getRouteIdsForUser(userId: String): List<String> {
         return emptyList()
     }

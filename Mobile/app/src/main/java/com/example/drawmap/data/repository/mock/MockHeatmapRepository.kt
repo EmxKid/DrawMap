@@ -1,7 +1,7 @@
 package com.example.drawmap.data.repository.mock
 
 import com.example.drawmap.data.repository.HeatmapRepository
-import com.example.drawmap.ui.heatmap.HeatmapPoint
+import com.example.drawmap.ui.HeatMap.HeatmapPoint
 import org.osmdroid.util.GeoPoint
 
 class MockHeatmapRepository : HeatmapRepository {

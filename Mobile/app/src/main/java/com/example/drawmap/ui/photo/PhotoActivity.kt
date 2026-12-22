@@ -33,10 +33,10 @@ class PhotoActivity : AppCompatActivity() {
             if (u != Uri.EMPTY) {
                 iv.setImageURI(u)
             } else {
-                iv.setImageResource(R.drawable.ic_launcher_background)
+                iv.setImageResource(R.drawable.gallery_preview_placeholder)
             }
         } else {
-            iv.setImageResource(R.drawable.ic_launcher_background)
+            iv.setImageResource(R.drawable.gallery_preview_placeholder)
         }
     }
 }

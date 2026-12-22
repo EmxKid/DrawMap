@@ -1,8 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Text" parent="TextAppearance.MaterialComponents.Body1">
-        <item name="android:textColor">@color/theme1</item>
+        <item name="android:textColor">@color/theme2</item>
         <item name="android:textSize">16sp</item>
         <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="DrawMap.Header" parent="android:Widget.TextView">
+        <item name="android:background">@color/theme1</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">@color/theme2</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="DrawMap.BottomNavigation" parent="Widget.MaterialComponents.BottomNavigationView">
+        <item name="itemActiveIndicatorStyle">@style/DrawMap.NavigationIndicator</item>
+        <item name="itemPaddingTop">6dp</item>
+        <item name="itemPaddingBottom">5dp</item>
+    </style>
+
+    <style name="DrawMap.NavigationIndicator" parent="">
+        <item name="android:width">56dp</item>
+        <item name="android:height">28dp</item>
+        <item name="android:color">@color/navigation_selected</item>
+        <item name="marginHorizontal">4dp</item>
+        <item name="shapeAppearance">@style/DrawMap.NavigationIndicatorShape</item>
+    </style>
+
+    <style name="DrawMap.NavigationIndicatorShape" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerSize">50%</item>
     </style>
 </resources>

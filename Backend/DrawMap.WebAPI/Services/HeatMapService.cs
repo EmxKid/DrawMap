@@ -19,18 +19,14 @@ public class HeatMapService : IHeatMapService
         
         const double tolerance = 0.0001;
         
-        var groupedLocations = new Dictionary<LocationDto, int>();
+        var groupedLocations = new Dictionary<(double Latitude, double Longitude), int>();
         
         foreach (var location in locations)
         {
             var roundedLat = Math.Round(location.Latitude / tolerance) * tolerance;
             var roundedLon = Math.Round(location.Longitude / tolerance) * tolerance;
             
-            var key = new LocationDto
-            {
-                Latitude = roundedLat,
-                Longitude = roundedLon,
-            };
+            var key = (roundedLat, roundedLon);
             
             if (!groupedLocations.TryAdd(key, 1))
             {
@@ -43,7 +39,11 @@ public class HeatMapService : IHeatMapService
         
         var heatMaps = groupedLocations.Select(kvp => new HeatMap
         {
-            Location = kvp.Key,
+            Location = new LocationDto
+            {
+                Latitude = kvp.Key.Latitude,
+                Longitude = kvp.Key.Longitude
+            },
             // Рассчитываем процент от общего количества локаций
             VisitFrequency = totalLocations > 0 ? (float)kvp.Value / totalLocations * 100 : 0
         }).ToList();

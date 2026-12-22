@@ -3,7 +3,18 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <TextView
+        android:id="@+id/screenHeader"
+        style="@style/DrawMap.Header"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:text="@string/app_name"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- 🗺️ Карта OSMDroid на весь экран -->
 
@@ -18,7 +29,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/screenHeader"
         app:layout_constraintVertical_bias="0.0" />
 
     <FrameLayout
@@ -32,7 +43,7 @@
         app:layout_constraintBottom_toTopOf="@id/bottomNavBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintTop_toBottomOf="@id/screenHeader">
 
         <!-- Контент внутри overlay -->
         <LinearLayout
@@ -48,7 +59,7 @@
                 android:layout_height="64dp"
                 android:contentDescription="Геолокация"
                 android:src="@android:drawable/ic_menu_mylocation"
-                app:tint="@color/theme1" />
+                app:tint="@color/accent" />
 
             <TextView
                 style="@style/Text.Title"
@@ -56,7 +67,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:gravity="center"
-                android:text="📍 Доступ к локации" />
+                android:text="Нет доступа к геолокации" />
 
             <TextView
                 style="@style/Text.Secondary"
@@ -71,7 +82,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="🔓 Разрешить доступ" />
+                android:text="Разрешить доступ" />
 
         </LinearLayout>
     </FrameLayout>
@@ -84,10 +95,11 @@
         android:layout_height="0dp"
         android:gravity="center"
         android:text="Карта недоступна оффлайн"
-        android:background="#FFEEEEEE"
+        android:background="@color/map_placeholder"
+        android:textColor="@color/theme2"
         android:textSize="18sp"
         android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/screenHeader"
         app:layout_constraintBottom_toTopOf="@id/bottomNavBar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
@@ -101,6 +113,8 @@
         android:contentDescription="Моя локация"
         android:src="@android:drawable/ic_menu_mylocation"
         android:visibility="gone"
+        app:backgroundTint="@color/theme1"
+        app:fabSize="mini"
         app:layout_constraintBottom_toTopOf="@id/bottomNavBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:tint="@color/theme2" />
@@ -111,11 +125,42 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:contentDescription="Начать запись"
+        android:src="@drawable/ic_record_start"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/bottomNavBar"
         app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:tint="@color/white"
-        app:backgroundTint="@color/theme1" />
+        app:backgroundTint="@color/record_button" />
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabStopRecording"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:contentDescription="@string/desc_stop_route"
+        android:src="@drawable/ic_record_stop"
+        android:visibility="gone"
+        app:backgroundTint="@color/theme1"
+        app:tint="@color/theme2"
+        app:layout_constraintTop_toTopOf="@id/fabStartRecording"
+        app:layout_constraintBottom_toBottomOf="@id/fabStartRecording"
+        app:layout_constraintEnd_toStartOf="@id/fabStartRecording" />
+
+    <TextView
+        android:id="@+id/recordingStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/recording_status_background"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+        android:textColor="@color/theme2"
+        android:textSize="14sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/fabStartRecording"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- 📡 Плашка статуса подключения к серверу -->
     <com.google.android.material.card.MaterialCardView
@@ -123,12 +168,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:visibility="gone"
-        app:cardBackgroundColor="#D4EDDA"
-        app:cardCornerRadius="8dp"
-        app:cardElevation="4dp"
+        android:layout_margin="16dp"
+        app:cardBackgroundColor="@color/status_success"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="2dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/tvOffline">
+        app:layout_constraintTop_toBottomOf="@id/screenHeader">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -148,7 +194,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="#155724"
+                android:textColor="@color/theme2"
                 android:textSize="14sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -157,8 +203,7 @@
     <com.example.drawmap.ui.components.BottomNavBar
         android:id="@+id/bottomNavBar"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:background="#FFFFFF"
+        android:layout_height="64dp"
         android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

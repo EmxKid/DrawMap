@@ -13,10 +13,9 @@ import com.example.drawmap.ui.navigation.Navigator
 import com.example.drawmap.ui.route.RouteDetailActivity
 import com.example.drawmap.ui.utils.MapFallbackRenderer
 import com.example.drawmap.viewModel.GalleryViewModel
-import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.example.drawmap.ui.components.BottomNavBar
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import org.osmdroid.config.Configuration
 
 /**
  * Activity для отображения галереи маршрутов и фотографий
@@ -25,7 +24,7 @@ class GalleryActivity : BaseActivity() {
 
     private lateinit var viewModel: GalleryViewModel
     private lateinit var navigator: Navigator
-    private lateinit var bottomNav: BottomNavigationView
+    private lateinit var bottomNav: BottomNavBar
     private lateinit var rvGallery: RecyclerView
     private lateinit var adapter: GalleryAdapter
 
@@ -33,7 +32,6 @@ class GalleryActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         
         // Инициализация osmdroid
-        Configuration.getInstance().userAgentValue = packageName
         
         setContentView(R.layout.activity_gallery)
 
@@ -89,10 +87,10 @@ class GalleryActivity : BaseActivity() {
     }
 
     private fun setupBottomNavigation() {
-        bottomNav.selectedItemId = R.id.nav_gallery
+        bottomNav.setSelectedItem(R.id.nav_gallery)
 
-        bottomNav.setOnItemSelectedListener { item ->
-            when (item.itemId) {
+        bottomNav.onItemSelected { itemId ->
+            when (itemId) {
                 R.id.nav_home -> {
                     navigator.navigateTo(Navigator.SCREEN_HOME)
                     true

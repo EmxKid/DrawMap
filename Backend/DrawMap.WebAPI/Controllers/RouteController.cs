@@ -16,6 +16,13 @@ public class RouteController : ControllerBase
         _routeService = routeService;
     }
 
+    [HttpGet]
+    public async Task<ActionResult<List<DomainRoute>>> GetRoutes(CancellationToken cancellationToken)
+    {
+        var routes = await _routeService.GetRoutes(cancellationToken);
+        return Ok(routes);
+    }
+
     [HttpPost]
     public async Task<ActionResult<DomainRoute>> AddRoute([FromBody] DomainRoute route, CancellationToken cancellationToken)
     {

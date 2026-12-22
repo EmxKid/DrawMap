@@ -3,7 +3,9 @@ package com.example.drawmap.viewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.drawmap.di.ServiceLocator
-import com.example.drawmap.ui.heatmap.HeatmapPoint
+import com.example.drawmap.ui.HeatMap.HeatmapPoint
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,7 +14,8 @@ import org.osmdroid.util.GeoPoint
 
 class HeatmapViewModel : ViewModel() {
     
-    private val heatmapRepository = ServiceLocator.provideHeatmapRepository()
+    private val heatmapRepository get() = ServiceLocator.provideHeatmapRepository()
+    private var loadJob: Job? = null
     
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
 
@@ -25,7 +28,8 @@ class HeatmapViewModel : ViewModel() {
      * Загрузить данные тепловой карты
      */
     fun loadHeatmapData() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             try {
                 _uiState.value = UiState.Loading
                 
@@ -37,6 +41,8 @@ class HeatmapViewModel : ViewModel() {
                     _uiState.value = UiState.Success(points)
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = UiState.Error(
                     message = e.message ?: "Ошибка загрузки данных"

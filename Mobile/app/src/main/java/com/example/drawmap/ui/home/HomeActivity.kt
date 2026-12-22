@@ -1,18 +1,20 @@
 package com.example.drawmap.ui.home
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.os.Looper
 import android.preference.PreferenceManager
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.example.drawmap.R
@@ -23,6 +25,9 @@ import com.example.drawmap.ui.components.BottomNavBar
 import com.example.drawmap.ui.navigation.Navigator
 import com.example.drawmap.utils.RouteBuilder
 import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -44,6 +49,7 @@ import com.example.drawmap.utils.NetworkConnectivityChecker
 import androidx.core.view.isVisible
 import com.example.drawmap.config.AppConfig
 import com.example.drawmap.viewModel.HomeViewModel
+import com.example.drawmap.viewModel.HomeViewModel.RecordingState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 
@@ -55,6 +61,8 @@ class HomeActivity : BaseActivity() {
     private lateinit var bottomNavBar: BottomNavBar
     private lateinit var fabMyLocation: FloatingActionButton
     private lateinit var fabStartRecording: FloatingActionButton
+    private lateinit var fabStopRecording: FloatingActionButton
+    private lateinit var recordingStatus: TextView
     private lateinit var permissionOverlay: FrameLayout
     private lateinit var btnRequestLocation: Button
     private lateinit var connectionStatusCard: MaterialCardView
@@ -63,6 +71,14 @@ class HomeActivity : BaseActivity() {
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private var locationCancellationToken = CancellationTokenSource()
     private lateinit var myLocationOverlay: MyLocationNewOverlay
+    private lateinit var recordedPolyline: Polyline
+    private var recordingLocationCallback: LocationCallback? = null
+    private var isScreenResumed = false
+    private val recordingBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            showMessage("Сначала завершите запись маршрута")
+        }
+    }
 
     private var ghostOverlays = mutableListOf<Any>()
     
@@ -71,11 +87,6 @@ class HomeActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        Configuration.getInstance().apply {
-            load(this@HomeActivity, PreferenceManager.getDefaultSharedPreferences(this@HomeActivity))
-            userAgentValue = "${packageName}/1.0"
-        }
 
         setContentView(R.layout.activity_home)
 
@@ -89,6 +100,8 @@ class HomeActivity : BaseActivity() {
         setupNavigation()
         setupButtons()
         setupLocationPermission()
+        observeRecording()
+        onBackPressedDispatcher.addCallback(this, recordingBackCallback)
         setupConnectionStatusObserver()
 
         handleIntent(intent)
@@ -99,6 +112,8 @@ class HomeActivity : BaseActivity() {
         bottomNavBar = findViewById(R.id.bottomNavBar)
         fabMyLocation = findViewById(R.id.fabMyLocation)
         fabStartRecording = findViewById(R.id.fabStartRecording)
+        fabStopRecording = findViewById(R.id.fabStopRecording)
+        recordingStatus = findViewById(R.id.recordingStatus)
         permissionOverlay = findViewById(R.id.locationPermissionOverlay)
         btnRequestLocation = findViewById(R.id.btnRequestLocation)
         connectionStatusCard = findViewById(R.id.connectionStatusCard)
@@ -150,6 +165,12 @@ class HomeActivity : BaseActivity() {
                 myLocationOverlay.setDirectionArrow(bitmap, bitmap)
             }
             overlays.add(myLocationOverlay)
+            recordedPolyline = Polyline(mapView).apply {
+                outlinePaint.color = "#1956B3".toColorInt()
+                outlinePaint.strokeWidth = UiConstants.Map.ROUTE_LINE_WIDTH
+                outlinePaint.isAntiAlias = true
+            }
+            overlays.add(recordedPolyline)
             controller.setCenter(AppConfig.GeoPosition.DEFAULT_GEO_POSITION)
         }
     }
@@ -160,7 +181,7 @@ class HomeActivity : BaseActivity() {
 
         val routePolyline = Polyline(mapView).apply {
             setPoints(points)
-            outlinePaint.color = "#7C4DFF".toColorInt()
+            outlinePaint.color = UiConstants.Colors.GHOST_ROUTE_COLOR.toColorInt()
             outlinePaint.strokeWidth = 8f
             outlinePaint.isAntiAlias = true
         }
@@ -193,7 +214,7 @@ class HomeActivity : BaseActivity() {
                 val pathPolyline = Polyline(mapView).apply {
                     setPoints(routePoints)
                     outlinePaint.apply {
-                        color = "#FFEB3B".toColorInt()
+                        color = UiConstants.Colors.PATH_TO_START_COLOR.toColorInt()
                         strokeWidth = 8f
                         isAntiAlias = true
                         pathEffect = DashPathEffect(floatArrayOf(30f, 15f), 0f)
@@ -207,7 +228,7 @@ class HomeActivity : BaseActivity() {
                 val pathPolyline = Polyline(mapView).apply {
                     setPoints(pathPoints)
                     outlinePaint.apply {
-                        color = Color.parseColor("#FFEB3B")
+                        color = UiConstants.Colors.PATH_TO_START_COLOR.toColorInt()
                         strokeWidth = 8f
                         isAntiAlias = true
                         pathEffect = DashPathEffect(floatArrayOf(30f, 15f), 0f)
@@ -231,6 +252,10 @@ class HomeActivity : BaseActivity() {
     private fun setupNavigation() {
         bottomNavBar.setSelectedItem(R.id.nav_home)
         bottomNavBar.onItemSelected { itemId ->
+            if (itemId != R.id.nav_home && recordingSessionOpen()) {
+                showMessage("Сначала завершите запись маршрута")
+                return@onItemSelected false
+            }
             when (itemId) {
                 R.id.nav_home -> true
                 R.id.nav_gallery -> {
@@ -256,14 +281,133 @@ class HomeActivity : BaseActivity() {
 
         fabStartRecording.setOnClickListener {
             if (permissionHelper.hasPermissions(UiConstants.Permissions.LOCATION_PERMISSIONS)) {
-                viewModel.onStartRecordingClick {
-                    showMessage("▶ Запись маршрута")
+                when (viewModel.recordingState.value) {
+                    RecordingState.Recording -> viewModel.pauseRecording()
+                    is RecordingState.Paused -> viewModel.resumeRecording()
+                    RecordingState.Idle, is RecordingState.Completed -> viewModel.startRecording()
+                    RecordingState.Saving -> Unit
                 }
             } else {
                 showPermissionOverlay()
                 showMessage("🔓 Сначала разрешите доступ к локации")
             }
         }
+        fabStopRecording.setOnClickListener {
+            stopRecordingLocationUpdates()
+            viewModel.finishRecording()
+        }
+    }
+
+    private fun recordingSessionOpen(): Boolean {
+        return when (viewModel.recordingState.value) {
+            RecordingState.Recording, is RecordingState.Paused, RecordingState.Saving -> true
+            else -> false
+        }
+    }
+
+    private fun observeRecording() {
+        lifecycleScope.launch {
+            viewModel.recordingState.collect(::renderRecordingState)
+        }
+        lifecycleScope.launch {
+            viewModel.recordedPath.collect { points ->
+                recordedPolyline.setPoints(points)
+                mapView.invalidate()
+            }
+        }
+        lifecycleScope.launch {
+            viewModel.recordingMessages.collect { showMessage(it) }
+        }
+    }
+
+    private fun renderRecordingState(state: RecordingState) {
+        val active = state is RecordingState.Recording
+        val paused = state is RecordingState.Paused
+        val saving = state is RecordingState.Saving
+        val sessionOpen = active || paused || saving
+
+        recordingBackCallback.isEnabled = sessionOpen
+        fabStartRecording.isVisible = !permissionOverlay.isVisible || sessionOpen
+        fabStopRecording.isVisible = sessionOpen
+        fabStartRecording.isEnabled = !saving
+        fabStopRecording.isEnabled = !saving
+        recordingStatus.isVisible = sessionOpen
+        recordingStatus.text = when {
+            active -> getString(R.string.recording_in_progress)
+            paused -> getString(R.string.recording_paused)
+            saving -> getString(R.string.recording_saving)
+            else -> ""
+        }
+
+        val icon = when {
+            active -> R.drawable.ic_record_pause
+            paused -> R.drawable.ic_record_resume
+            saving -> R.drawable.ic_record_stop
+            else -> R.drawable.ic_record_start
+        }
+        fabStartRecording.setImageResource(icon)
+        fabStartRecording.backgroundTintList = ColorStateList.valueOf(
+            getColor(if (sessionOpen) R.color.theme1 else R.color.record_button)
+        )
+        fabStartRecording.imageTintList = ColorStateList.valueOf(
+            getColor(if (sessionOpen) R.color.theme2 else R.color.white)
+        )
+        fabStartRecording.contentDescription = getString(when {
+            active -> R.string.desc_pause_route
+            paused -> R.string.desc_resume_route
+            saving -> R.string.recording_saving
+            else -> R.string.desc_start_route
+        })
+
+        if (active && isScreenResumed) startRecordingLocationUpdates()
+        else stopRecordingLocationUpdates()
+    }
+
+    private fun startRecordingLocationUpdates() {
+        if (recordingLocationCallback != null) return
+        if (!permissionHelper.hasPermissions(UiConstants.Permissions.LOCATION_PERMISSIONS)) {
+            viewModel.pauseRecording()
+            showPermissionOverlay()
+            return
+        }
+
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
+            .setMinUpdateIntervalMillis(1000L)
+            .setMaxUpdateAgeMillis(0L)
+            .setMinUpdateDistanceMeters(3f)
+            .build()
+
+        val callback = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                if (recordingLocationCallback !== this) return
+                result.locations.forEach { location ->
+                    val point = GeoPoint(location.latitude, location.longitude)
+                    viewModel.updateUserLocation(point)
+                    viewModel.addPoint(point, location.time)
+                }
+            }
+        }
+        recordingLocationCallback = callback
+        try {
+            fusedLocationClient.requestLocationUpdates(request, callback, Looper.getMainLooper())
+                .addOnFailureListener {
+                    if (recordingLocationCallback === callback) {
+                        stopRecordingLocationUpdates()
+                        viewModel.pauseRecording()
+                        showError("Не удалось запустить получение GPS-точек")
+                    }
+                }
+        } catch (exception: SecurityException) {
+            stopRecordingLocationUpdates()
+            viewModel.pauseRecording()
+            showPermissionOverlay()
+        }
+    }
+
+    private fun stopRecordingLocationUpdates() {
+        val callback = recordingLocationCallback ?: return
+        recordingLocationCallback = null
+        fusedLocationClient.removeLocationUpdates(callback)
     }
 
     private fun setupLocationPermission() {
@@ -347,13 +491,13 @@ class HomeActivity : BaseActivity() {
     private fun showPermissionOverlay() {
         permissionOverlay.visibility = FrameLayout.VISIBLE
         fabMyLocation.visibility = FloatingActionButton.GONE
-        fabStartRecording.visibility = FloatingActionButton.GONE
+        renderRecordingState(viewModel.recordingState.value)
     }
 
     private fun hidePermissionOverlay() {
         permissionOverlay.visibility = FrameLayout.GONE
         fabMyLocation.visibility = FloatingActionButton.VISIBLE
-        fabStartRecording.visibility = FloatingActionButton.VISIBLE
+        renderRecordingState(viewModel.recordingState.value)
     }
 
     private fun enableMapControls(enabled: Boolean) {
@@ -363,6 +507,7 @@ class HomeActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        isScreenResumed = true
         mapView.onResume()
         myLocationOverlay.onResume()
 
@@ -376,15 +521,24 @@ class HomeActivity : BaseActivity() {
                 centerMapOnUser(geoPoint)
             }
         }
+        renderRecordingState(viewModel.recordingState.value)
     }
 
     override fun onPause() {
+        isScreenResumed = false
+        stopRecordingLocationUpdates()
         super.onPause()
         myLocationOverlay.onPause()
         mapView.onPause()
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) viewModel.pauseRecording()
+    }
+
     override fun onDestroy() {
+        stopRecordingLocationUpdates()
         super.onDestroy()
         hideStatusJob?.cancel()
         locationCancellationToken.cancel()
@@ -410,13 +564,13 @@ class HomeActivity : BaseActivity() {
                 connectionStatusCard.visibility = View.VISIBLE
                 if(isOnline){
                     connectionStatusText.text = "✓ Подключено к серверу"
-                    connectionStatusCard.setCardBackgroundColor(ContextCompat.getColor(this@HomeActivity, android.R.color.holo_green_light))
-                    connectionStatusText.setTextColor(ContextCompat.getColor(this@HomeActivity, android.R.color.black))
+                    connectionStatusCard.setCardBackgroundColor(ContextCompat.getColor(this@HomeActivity, R.color.status_success))
+                    connectionStatusText.setTextColor(ContextCompat.getColor(this@HomeActivity, R.color.theme2))
                 }
                 else {
                     connectionStatusText.text = "⚠ ${AppModeManager.getStatusMessage()}"
-                    connectionStatusCard.setCardBackgroundColor(ContextCompat.getColor(this@HomeActivity, android.R.color.holo_orange_light))
-                    connectionStatusText.setTextColor(ContextCompat.getColor(this@HomeActivity, android.R.color.black))
+                    connectionStatusCard.setCardBackgroundColor(ContextCompat.getColor(this@HomeActivity, R.color.status_warning))
+                    connectionStatusText.setTextColor(ContextCompat.getColor(this@HomeActivity, R.color.theme2))
                 }
                 
                 hideStatusJob = lifecycleScope.launch {

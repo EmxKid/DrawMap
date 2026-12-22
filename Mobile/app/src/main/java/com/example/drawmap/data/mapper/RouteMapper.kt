@@ -8,6 +8,10 @@ import com.example.drawmap.data.model.Route
 import org.osmdroid.util.GeoPoint
 import java.time.Duration
 import java.time.Instant
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Mapper для преобразования между DTO и Domain моделями маршрутов
@@ -36,23 +40,31 @@ object RouteMapper {
     }
 
     fun Route.toDto(): RouteDto {
-        val locationDtos = coordinates.map { 
+        val locationDtos = coordinates.mapIndexed { index, point ->
             LocationDto(
                 id = null,
-                latitude = it.latitude,
-                longitude = it.longitude,
-                timestamp = null, // TODO: добавить timestamp к координатам
-                photo = null
+                latitude = point.latitude,
+                longitude = point.longitude,
+                timestamp = formatTimestamp(pointTimestampsMillis.getOrNull(index) ?: startedAtMillis),
+                photo = null,
+                routeId = id
             )
         }
         
         return RouteDto(
             id = id.takeIf { it.isNotEmpty() },
             totalDistance = distanceMeters,
-            startTime = null, // TODO: добавить время начала маршрута
-            endTime = null, // TODO: добавить время окончания маршрута
+            startTime = formatTimestamp(startedAtMillis),
+            endTime = formatTimestamp(endedAtMillis),
             locations = locationDtos
         )
+    }
+
+    private fun formatTimestamp(timestamp: Long?): String? {
+        if (timestamp == null) return null
+        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        format.timeZone = TimeZone.getTimeZone("UTC")
+        return format.format(Date(timestamp))
     }
 
     private fun calculateDistance(points: List<GeoPoint>): Double {

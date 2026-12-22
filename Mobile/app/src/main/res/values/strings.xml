@@ -8,14 +8,20 @@
     <!-- Описания для кнопок записи маршрута -->
     <string name="desc_start_route">Начать запись маршрута</string>
     <string name="desc_pause_route">Пауза записи маршрута</string>
+    <string name="desc_resume_route">Продолжить запись маршрута</string>
     <string name="desc_stop_route">Остановить запись маршрута</string>
+    <string name="recording_in_progress">Запись маршрута</string>
+    <string name="recording_paused">Запись на паузе</string>
+    <string name="recording_saving">Сохранение маршрута…</string>
     <string name="desc_take_photo">Сделать фото на маршруте</string>
 
     <!-- Gallery strings -->
     <string name="gallery_empty">Пока нет сохранённых маршрутов 🗺️</string>
     <string name="gallery_view">👁 Просмотреть</string>
     <string name="gallery_back">← На главную</string>
-    <string name="gallery_title">📁 Моя галерея</string>
+    <string name="gallery_title">Галерея</string>
+    <string name="route_detail_title">Маршрут</string>
+    <string name="photo_title">Фото</string>
     <string name="success_connect">✅</string>
     <string name="failed_connect">⚠️</string>
 </resources>

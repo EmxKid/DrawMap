@@ -3,12 +3,26 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:elevation="0dp">
+
+        <TextView
+            style="@style/DrawMap.Header"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="@string/app_name" />
+    </com.google.android.material.appbar.AppBarLayout>
 
     <org.osmdroid.views.MapView
         android:id="@+id/mapView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_marginBottom="64dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
     <!-- 🎯 Кнопка "Моя локация" (плавающая) -->
@@ -17,16 +31,18 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="20dp"
-        android:layout_marginBottom="70dp"
+        android:layout_marginBottom="80dp"
         android:layout_gravity="bottom|end"
         android:contentDescription="Моя локация"
         android:src="@android:drawable/ic_menu_mylocation"
-        app:tint="@color/theme2" />
+        app:tint="@color/theme2"
+        app:backgroundTint="@color/theme1"
+        app:fabSize="mini" />
 
     <com.example.drawmap.ui.components.BottomNavBar
         android:id="@+id/bottomNavigationView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="64dp"
         android:layout_gravity="bottom" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

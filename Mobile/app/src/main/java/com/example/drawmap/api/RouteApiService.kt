@@ -8,6 +8,9 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 
 interface RouteApiService {
+    @GET("api/route")
+    suspend fun getRoutes(): List<RouteDto>
+
     @POST("api/route")
     suspend fun addRoute(@Body route: RouteDto): RouteDto
 

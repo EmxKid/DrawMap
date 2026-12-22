@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  */
 class GalleryViewModel : ViewModel() {
     
-    private val galleryRepository = ServiceLocator.provideGalleryRepository()
+    private val galleryRepository get() = ServiceLocator.provideGalleryRepository()
     
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()

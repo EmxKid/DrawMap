@@ -1,11 +1,20 @@
 package com.example.drawmap.viewModel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.drawmap.data.model.Route
+import com.example.drawmap.di.ServiceLocator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.osmdroid.util.GeoPoint
+import java.text.DateFormat
+import java.util.Date
+import java.util.UUID
 
 /**
  * ViewModel для главного экрана с картой
@@ -18,6 +27,15 @@ class HomeViewModel : ViewModel() {
     val recordingState: StateFlow<RecordingState> = _recordingState.asStateFlow()
     
     private val recordedPoints = mutableListOf<GeoPoint>()
+    private val pointTimestamps = mutableListOf<Long>()
+    private var startedAt = 0L
+    private var recordingId = ""
+
+    private val _recordedPath = MutableStateFlow<List<GeoPoint>>(emptyList())
+    val recordedPath = _recordedPath.asStateFlow()
+
+    private val _recordingMessages = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val recordingMessages = _recordingMessages.asSharedFlow()
 
     // Режим повтора маршрута
     private val _repeatRoute = MutableStateFlow<Route?>(null)
@@ -50,9 +68,13 @@ class HomeViewModel : ViewModel() {
      * Запуск записи маршрута
      */
     fun startRecording() {
-        if (_recordingState.value !is RecordingState.Recording) {
-            _recordingState.value = RecordingState.Recording
+        if (_recordingState.value is RecordingState.Idle || _recordingState.value is RecordingState.Completed) {
             recordedPoints.clear()
+            pointTimestamps.clear()
+            _recordedPath.value = emptyList()
+            startedAt = System.currentTimeMillis()
+            recordingId = "local-${UUID.randomUUID()}"
+            _recordingState.value = RecordingState.Recording
         }
     }
     
@@ -60,9 +82,8 @@ class HomeViewModel : ViewModel() {
      * Запуск записи маршрута (старый API для совместимости)
      */
     fun onStartRecordingClick(onStart: () -> Unit) {
-        if (_recordingState.value !is RecordingState.Recording) {
-            _recordingState.value = RecordingState.Recording
-            recordedPoints.clear()
+        if (_recordingState.value is RecordingState.Idle || _recordingState.value is RecordingState.Completed) {
+            startRecording()
             onStart()
         }
     }
@@ -92,15 +113,60 @@ class HomeViewModel : ViewModel() {
         val points = recordedPoints.toList()
         _recordingState.value = RecordingState.Completed(points.size)
         recordedPoints.clear()
+        pointTimestamps.clear()
         return points
+    }
+
+    fun finishRecording() {
+        if (_recordingState.value !is RecordingState.Recording &&
+            _recordingState.value !is RecordingState.Paused) return
+
+        if (recordedPoints.size < 2) {
+            recordedPoints.clear()
+            pointTimestamps.clear()
+            _recordedPath.value = emptyList()
+            _recordingState.value = RecordingState.Idle
+            _recordingMessages.tryEmit("Недостаточно GPS-точек для сохранения маршрута")
+            return
+        }
+
+        val points = recordedPoints.toList()
+        val endedAt = System.currentTimeMillis()
+        val route = Route(
+            id = recordingId,
+            title = "Маршрут ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(startedAt))}",
+            coordinates = points,
+            durationSeconds = (endedAt - startedAt).coerceAtLeast(0) / 1000,
+            distanceMeters = points.zipWithNext().sumOf { (from, to) -> from.distanceToAsDouble(to) },
+            startedAtMillis = startedAt,
+            endedAtMillis = endedAt,
+            pointTimestampsMillis = pointTimestamps.toList()
+        )
+
+        _recordingState.value = RecordingState.Saving
+        viewModelScope.launch {
+            try {
+                ServiceLocator.saveRecordedRoute(route)
+                stopRecording()
+                _recordingMessages.emit("Маршрут сохранён в галерее")
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _recordingState.value = RecordingState.Paused(recordedPoints.size)
+                _recordingMessages.emit("Не удалось сохранить маршрут. Попробуйте ещё раз")
+            }
+        }
     }
 
     /**
      * Добавление точки в записываемый маршрут
      */
-    fun addPoint(point: GeoPoint) {
+    fun addPoint(point: GeoPoint, timestamp: Long = System.currentTimeMillis()) {
         if (_recordingState.value is RecordingState.Recording) {
+            if (recordedPoints.lastOrNull()?.distanceToAsDouble(point)?.let { it < 3.0 } == true) return
             recordedPoints.add(point)
+            pointTimestamps.add(timestamp)
+            _recordedPath.value = recordedPoints.toList()
         }
     }
     
@@ -141,6 +207,7 @@ class HomeViewModel : ViewModel() {
     sealed class RecordingState {
         object Idle : RecordingState()
         object Recording : RecordingState()
+        object Saving : RecordingState()
         data class Paused(val pointsRecorded: Int) : RecordingState()
         data class Completed(val totalPoints: Int) : RecordingState()
     }
